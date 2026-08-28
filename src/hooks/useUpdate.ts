@@ -1,4 +1,5 @@
-import { useCallback, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { invoke } from "@tauri-apps/api/core";
 import { check } from "@tauri-apps/plugin-updater";
 import { relaunch } from "@tauri-apps/plugin-process";
 import { useAppStore } from "@/stores/appStore";
@@ -10,6 +11,7 @@ interface UseUpdateReturn {
   update: Update | null;
   error: string | null;
   downloadProgress: number;
+  selfUpdateSupported: boolean;
   checkForUpdate: () => Promise<void>;
   downloadAndInstall: () => Promise<void>;
   restart: () => Promise<void>;
@@ -33,6 +35,18 @@ export function useUpdate(): UseUpdateReturn {
   const setUpdate = useUpdateStore((state) => state.setUpdate);
   const setError = useUpdateStore((state) => state.setError);
   const setDownloadProgress = useUpdateStore((state) => state.setDownloadProgress);
+
+  const [selfUpdateSupported, setSelfUpdateSupported] = useState(true);
+
+  useEffect(() => {
+    if (typeof window === "undefined" || !("__TAURI_INTERNALS__" in window)) {
+      return;
+    }
+
+    invoke<boolean>("is_self_update_supported")
+      .then(setSelfUpdateSupported)
+      .catch(() => setSelfUpdateSupported(true));
+  }, []);
 
   const checkForUpdate = useCallback(async () => {
     setStatus("checking");
@@ -122,6 +136,7 @@ export function useUpdate(): UseUpdateReturn {
     update,
     error,
     downloadProgress,
+    selfUpdateSupported,
     checkForUpdate,
     downloadAndInstall,
     restart,

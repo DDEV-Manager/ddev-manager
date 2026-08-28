@@ -33,6 +33,22 @@ pub async fn get_ddev_version() -> Result<String, DdevError> {
     run_ddev_command_async(&["version"]).await
 }
 
+/// Check whether the built-in updater can self-install on this platform.
+/// On Linux, the updater can only replace an AppImage in place; .deb/.rpm
+/// installs live under /usr and aren't writable by the app, so the update
+/// silently fails there. AppImage runtimes set the `APPIMAGE` env var.
+#[tauri::command]
+pub fn is_self_update_supported() -> bool {
+    #[cfg(target_os = "linux")]
+    {
+        std::env::var("APPIMAGE").is_ok()
+    }
+    #[cfg(not(target_os = "linux"))]
+    {
+        true
+    }
+}
+
 /// Open project URL in default browser
 #[tauri::command]
 pub fn open_project_url(url: String) -> Result<(), DdevError> {

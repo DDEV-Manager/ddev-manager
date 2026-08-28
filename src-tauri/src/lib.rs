@@ -174,6 +174,7 @@ pub fn run() {
             // Utils
             check_ddev_installed,
             get_ddev_version,
+            is_self_update_supported,
             open_project_url,
             open_project_folder,
             sync_theme_menu,

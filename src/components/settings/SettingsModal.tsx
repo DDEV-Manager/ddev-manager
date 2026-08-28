@@ -34,8 +34,16 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
   const setAutoUpdateEnabled = useAppStore((state) => state.setAutoUpdateEnabled);
 
   const [appVersion, setAppVersion] = useState<string>("");
-  const { status, update, error, downloadProgress, checkForUpdate, downloadAndInstall, restart } =
-    useUpdate();
+  const {
+    status,
+    update,
+    error,
+    downloadProgress,
+    selfUpdateSupported,
+    checkForUpdate,
+    downloadAndInstall,
+    restart,
+  } = useUpdate();
 
   useEffect(() => {
     getVersion()
@@ -177,7 +185,7 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
         </div>
 
         {/* Update status */}
-        {status === "available" && update && (
+        {status === "available" && update && selfUpdateSupported && (
           <div className="bg-primary-50 dark:bg-primary-900/20 mb-4 rounded-lg p-3">
             <p className="text-primary-800 dark:text-primary-300 text-sm font-medium">
               Update available: v{update.version}
@@ -191,6 +199,18 @@ export function SettingsModal({ isOpen, onClose }: SettingsModalProps) {
             >
               Download and Install
             </Button>
+          </div>
+        )}
+
+        {status === "available" && update && !selfUpdateSupported && (
+          <div className="bg-primary-50 dark:bg-primary-900/20 mb-4 rounded-lg p-3">
+            <p className="text-primary-800 dark:text-primary-300 text-sm font-medium">
+              Update available: v{update.version}
+            </p>
+            <p className="text-primary-700 dark:text-primary-400 mt-1 text-xs">
+              In-app updates aren&apos;t supported for this install. Update via your package manager
+              (apt/dnf) or download the latest release from GitHub.
+            </p>
           </div>
         )}
 
