@@ -182,6 +182,15 @@ export function useOpenFolder() {
   });
 }
 
+// Get a WP Admin one-time login URL for a WordPress project
+export function useWpAdminUrl() {
+  return useMutation({
+    mutationFn: async ({ approot, primaryUrl }: { approot: string; primaryUrl: string }) => {
+      return invoke<string>("get_wp_admin_url", { approot, primaryUrl });
+    },
+  });
+}
+
 // Snapshot types for parsing DDEV output
 interface DdevSnapshotRaw {
   Name: string;

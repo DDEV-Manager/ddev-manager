@@ -6,6 +6,78 @@ use crate::ddev::{
 };
 use crate::error::DdevError;
 
+/// Get a one-time WP Admin login URL for a WordPress project.
+///
+/// Uses `wp login create` (from the wp-cli/login-command package) to generate
+/// a magic login link for the first administrator account. Falls back to a
+/// plain `/wp-admin/` URL (which requires manual login) if the package is not
+/// installed or no administrator account can be found.
+#[tauri::command]
+pub async fn get_wp_admin_url(approot: String, primary_url: String) -> Result<String, DdevError> {
+    let ddev_cmd = get_ddev_command();
+    let enhanced_path = get_enhanced_path();
+    let base_args = get_ddev_base_args();
+    let fallback_url = format!("{}/wp-admin/", primary_url.trim_end_matches('/'));
+
+    let mut list_args: Vec<&str> = base_args.clone();
+    list_args.extend_from_slice(&[
+        "wp",
+        "user",
+        "list",
+        "--role=administrator",
+        "--field=user_login",
+        "--format=csv",
+    ]);
+
+    let list_output = AsyncCommand::new(&ddev_cmd)
+        .args(&list_args)
+        .current_dir(&approot)
+        .env("PATH", &enhanced_path)
+        .output()
+        .await
+        .map_err(|e| DdevError::IoError(e.to_string()))?;
+
+    if !list_output.status.success() {
+        return Ok(fallback_url);
+    }
+
+    let username = String::from_utf8_lossy(&list_output.stdout)
+        .lines()
+        .next()
+        .unwrap_or("")
+        .trim()
+        .to_string();
+
+    if username.is_empty() {
+        return Ok(fallback_url);
+    }
+
+    let mut login_args: Vec<&str> = base_args;
+    login_args.extend_from_slice(&["wp", "login", "create", &username, "--url"]);
+
+    let login_output = AsyncCommand::new(&ddev_cmd)
+        .args(&login_args)
+        .current_dir(&approot)
+        .env("PATH", &enhanced_path)
+        .output()
+        .await
+        .map_err(|e| DdevError::IoError(e.to_string()))?;
+
+    if !login_output.status.success() {
+        return Ok(fallback_url);
+    }
+
+    let login_url = String::from_utf8_lossy(&login_output.stdout)
+        .trim()
+        .to_string();
+
+    if login_url.starts_with("http") {
+        Ok(login_url)
+    } else {
+        Ok(fallback_url)
+    }
+}
+
 /// Check if DDEV is installed
 #[tauri::command]
 pub async fn check_ddev_installed() -> Result<bool, DdevError> {

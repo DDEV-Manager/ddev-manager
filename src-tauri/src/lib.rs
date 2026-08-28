@@ -177,6 +177,7 @@ pub fn run() {
             open_project_url,
             open_project_folder,
             sync_theme_menu,
+            get_wp_admin_url,
             // Addons
             list_installed_addons,
             fetch_addon_registry,

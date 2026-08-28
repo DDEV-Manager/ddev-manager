@@ -7,9 +7,10 @@ import {
   Upload,
   Download,
   ExternalLink,
+  LogIn,
 } from "lucide-react";
 import { useState, useCallback } from "react";
-import { useOpenUrl, useOpenFolder, useToggleService } from "@/hooks/useDdev";
+import { useOpenUrl, useOpenFolder, useToggleService, useWpAdminUrl } from "@/hooks/useDdev";
 import { ProjectScreenshot } from "./ProjectScreenshot";
 import { Button } from "@/components/ui/Button";
 import { Toggle } from "@/components/ui/Toggle";
@@ -52,6 +53,7 @@ export function EnvironmentTab({
   const openFolder = useOpenFolder();
   const openUrl = useOpenUrl();
   const toggleService = useToggleService();
+  const wpAdminUrl = useWpAdminUrl();
 
   const handleToggle = useCallback(
     async (service: string, label: string, enable: boolean) => {
@@ -92,6 +94,20 @@ export function EnvironmentTab({
     setTimeout(() => setCopiedField(null), 2000);
   };
 
+  const isWordPress = project.type === "wordpress";
+
+  const handleWpAdminLogin = async () => {
+    try {
+      const url = await wpAdminUrl.mutateAsync({
+        approot: project.approot,
+        primaryUrl: project.primary_url,
+      });
+      openUrl.mutate(url);
+    } catch {
+      toast.error("Failed to open WP Admin", "Check the terminal for details");
+    }
+  };
+
   return (
     <div className="space-y-6 p-4 pb-16">
       {/* URLs + Database and Preview - side by side */}
@@ -101,7 +117,20 @@ export function EnvironmentTab({
           {/* URLs - only show if project has a primary URL */}
           {project.primary_url && (
             <section>
-              <h3 className="mb-2 text-sm font-medium text-gray-700 dark:text-gray-300">URLs</h3>
+              <div className="mb-2 flex items-center justify-between">
+                <h3 className="text-sm font-medium text-gray-700 dark:text-gray-300">URLs</h3>
+                {isWordPress && isRunning && (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<LogIn className="h-3.5 w-3.5" />}
+                    onClick={handleWpAdminLogin}
+                    disabled={wpAdminUrl.isPending}
+                  >
+                    WP Admin
+                  </Button>
+                )}
+              </div>
               <div className="space-y-2">
                 {/* Primary URL - always visible */}
                 <UrlRow
