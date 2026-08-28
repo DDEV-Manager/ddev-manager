@@ -1,11 +1,40 @@
 use once_cell::sync::Lazy;
 use std::collections::HashMap;
+use std::ffi::OsStr;
 use std::process::Child;
 use std::sync::Mutex;
 use tauri::{Emitter, Window};
 
 use crate::error::DdevError;
 use crate::types::CommandStatus;
+
+/// Windows CREATE_NO_WINDOW flag, prevents a console window from flashing
+/// on screen for every spawned process (ddev, wsl, etc).
+#[cfg(target_os = "windows")]
+const CREATE_NO_WINDOW: u32 = 0x08000000;
+
+/// Build a `std::process::Command` that won't pop up a console window on Windows
+pub fn new_command<S: AsRef<OsStr>>(program: S) -> std::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = std::process::Command::new(program);
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
+
+/// Build a `tokio::process::Command` that won't pop up a console window on Windows
+pub fn new_async_command<S: AsRef<OsStr>>(program: S) -> tokio::process::Command {
+    #[allow(unused_mut)]
+    let mut cmd = tokio::process::Command::new(program);
+    #[cfg(target_os = "windows")]
+    {
+        cmd.creation_flags(CREATE_NO_WINDOW);
+    }
+    cmd
+}
 
 /// Entry in the process registry containing the child process and metadata
 /// The child is Option because between sequential commands in a multi-step task,

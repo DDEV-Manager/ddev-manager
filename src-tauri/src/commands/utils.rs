@@ -1,10 +1,8 @@
-use std::process::Command;
-use tokio::process::Command as AsyncCommand;
-
 use crate::ddev::{
     get_ddev_base_args, get_ddev_command, get_enhanced_path, run_ddev_command_async,
 };
 use crate::error::DdevError;
+use crate::process::{new_async_command, new_command};
 
 /// Check if DDEV is installed
 #[tauri::command]
@@ -16,7 +14,7 @@ pub async fn check_ddev_installed() -> Result<bool, DdevError> {
     let mut full_args: Vec<&str> = get_ddev_base_args();
     full_args.push("version");
 
-    match AsyncCommand::new(&ddev_cmd)
+    match new_async_command(&ddev_cmd)
         .args(&full_args)
         .env("PATH", &enhanced_path)
         .output()
@@ -38,7 +36,7 @@ pub async fn get_ddev_version() -> Result<String, DdevError> {
 pub fn open_project_url(url: String) -> Result<(), DdevError> {
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
+        new_command("open")
             .arg(&url)
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;
@@ -46,7 +44,7 @@ pub fn open_project_url(url: String) -> Result<(), DdevError> {
 
     #[cfg(target_os = "windows")]
     {
-        Command::new("cmd")
+        new_command("cmd")
             .args(["/C", "start", &url])
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;
@@ -54,7 +52,7 @@ pub fn open_project_url(url: String) -> Result<(), DdevError> {
 
     #[cfg(target_os = "linux")]
     {
-        Command::new("xdg-open")
+        new_command("xdg-open")
             .arg(&url)
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;
@@ -68,7 +66,7 @@ pub fn open_project_url(url: String) -> Result<(), DdevError> {
 pub fn open_project_folder(path: String) -> Result<(), DdevError> {
     #[cfg(target_os = "macos")]
     {
-        Command::new("open")
+        new_command("open")
             .arg(&path)
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;
@@ -76,7 +74,7 @@ pub fn open_project_folder(path: String) -> Result<(), DdevError> {
 
     #[cfg(target_os = "windows")]
     {
-        Command::new("explorer")
+        new_command("explorer")
             .arg(&path)
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;
@@ -84,7 +82,7 @@ pub fn open_project_folder(path: String) -> Result<(), DdevError> {
 
     #[cfg(target_os = "linux")]
     {
-        Command::new("xdg-open")
+        new_command("xdg-open")
             .arg(&path)
             .spawn()
             .map_err(|e| DdevError::IoError(e.to_string()))?;

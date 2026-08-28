@@ -1,6 +1,5 @@
 use std::thread;
 use tauri::{Emitter, Window};
-use tokio::process::Command as AsyncCommand;
 
 use crate::ddev::{
     get_ddev_base_args, get_ddev_command, get_enhanced_path, run_ddev_command_streaming,
@@ -8,7 +7,8 @@ use crate::ddev::{
 };
 use crate::error::DdevError;
 use crate::process::{
-    create_task_entry, generate_process_id, is_process_cancelled, remove_task_entry,
+    create_task_entry, generate_process_id, is_process_cancelled, new_async_command,
+    remove_task_entry,
 };
 use crate::types::{CommandOutput, CommandStatus, DdevProjectBasic, DdevProjectDetails};
 
@@ -45,7 +45,7 @@ async fn check_xdebug_runtime(approot: &str) -> Result<bool, DdevError> {
     full_args.push("xdebug".to_string());
     full_args.push("status".to_string());
 
-    let output = AsyncCommand::new(&ddev_cmd)
+    let output = new_async_command(&ddev_cmd)
         .args(&full_args)
         .current_dir(approot)
         .env("PATH", &enhanced_path)
@@ -288,7 +288,7 @@ pub async fn toggle_service(
         },
     );
 
-    let output = AsyncCommand::new(&ddev_cmd)
+    let output = new_async_command(&ddev_cmd)
         .args(&full_args)
         .current_dir(&approot)
         .env("PATH", &enhanced_path)

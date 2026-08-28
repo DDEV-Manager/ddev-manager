@@ -1,11 +1,11 @@
 use std::io::{BufRead, BufReader};
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::thread;
 use tauri::{Emitter, Window};
 
 use crate::ddev::{get_ddev_command, get_enhanced_path};
 use crate::error::DdevError;
-use crate::process::{generate_process_id, ProcessEntry, PROCESS_REGISTRY};
+use crate::process::{generate_process_id, new_command, ProcessEntry, PROCESS_REGISTRY};
 use crate::types::{LogOutput, LogStatus};
 
 /// Get logs from a DDEV project container (streaming)
@@ -57,7 +57,7 @@ pub fn get_logs(
 
     // Spawn the command in a background thread
     thread::spawn(move || {
-        let result = Command::new(&ddev_cmd)
+        let result = new_command(&ddev_cmd)
             .args(&args)
             .env("PATH", &enhanced_path)
             .stdout(Stdio::piped())

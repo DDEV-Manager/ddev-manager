@@ -1,12 +1,11 @@
-use std::process::Command;
 use std::thread;
 use tauri::{Emitter, Window};
-use tokio::process::Command as AsyncCommand;
 
 use crate::ddev::{get_ddev_command, get_enhanced_path, run_streaming_command};
 use crate::error::DdevError;
 use crate::process::{
-    create_task_entry, generate_process_id, is_process_cancelled, remove_task_entry,
+    create_task_entry, generate_process_id, is_process_cancelled, new_async_command, new_command,
+    remove_task_entry,
 };
 use crate::types::{CmsInstall, CmsInstallResult, CommandOutput, CommandStatus};
 
@@ -38,7 +37,7 @@ pub async fn check_folder_empty(path: String) -> Result<bool, DdevError> {
 pub async fn check_composer_installed() -> Result<bool, DdevError> {
     let enhanced_path = get_enhanced_path();
 
-    match AsyncCommand::new("composer")
+    match new_async_command("composer")
         .arg("--version")
         .env("PATH", &enhanced_path)
         .output()
@@ -54,7 +53,7 @@ pub async fn check_composer_installed() -> Result<bool, DdevError> {
 pub async fn check_wpcli_installed() -> Result<bool, DdevError> {
     let enhanced_path = get_enhanced_path();
 
-    match AsyncCommand::new("wp")
+    match new_async_command("wp")
         .arg("--version")
         .env("PATH", &enhanced_path)
         .output()
@@ -131,7 +130,7 @@ fn install_cms(
         }
         "wordpress" => {
             // Try WP-CLI first
-            let wp_available = Command::new("wp")
+            let wp_available = new_command("wp")
                 .arg("--version")
                 .env("PATH", enhanced_path)
                 .output()
