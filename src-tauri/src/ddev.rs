@@ -2,15 +2,14 @@ use serde::Deserialize;
 use std::env;
 use std::io::{BufRead, BufReader};
 use std::path::PathBuf;
-use std::process::{Command, Stdio};
+use std::process::Stdio;
 use std::thread;
 use tauri::{Emitter, Window};
-use tokio::process::Command as AsyncCommand;
 
 use crate::error::DdevError;
 use crate::process::{
-    generate_process_id, is_process_cancelled, register_child_process, take_child_process,
-    PROCESS_REGISTRY,
+    generate_process_id, is_process_cancelled, new_async_command, new_command,
+    register_child_process, take_child_process, PROCESS_REGISTRY,
 };
 use crate::types::{CommandOutput, CommandStatus, DdevJsonResponse};
 
@@ -58,10 +57,10 @@ pub fn get_common_paths() -> Vec<String> {
 /// Check if DDEV is available via WSL (Windows Subsystem for Linux)
 #[cfg(target_os = "windows")]
 pub fn check_wsl_ddev() -> bool {
-    use std::process::Command;
+    use crate::process::new_command;
 
     // Try to run ddev version through WSL
-    Command::new("wsl")
+    new_command("wsl")
         .args(["ddev", "version"])
         .output()
         .map(|output| output.status.success())
@@ -71,9 +70,9 @@ pub fn check_wsl_ddev() -> bool {
 /// Check if WSL is available on this Windows system
 #[cfg(target_os = "windows")]
 pub fn is_wsl_available() -> bool {
-    use std::process::Command;
+    use crate::process::new_command;
 
-    Command::new("wsl")
+    new_command("wsl")
         .arg("--status")
         .output()
         .map(|output| output.status.success())
@@ -211,7 +210,7 @@ pub async fn run_ddev_command_async(args: &[&str]) -> Result<String, DdevError> 
     let mut full_args: Vec<&str> = base_args.clone();
     full_args.extend_from_slice(args);
 
-    let output = AsyncCommand::new(&ddev_cmd)
+    let output = new_async_command(&ddev_cmd)
         .args(&full_args)
         .env("PATH", &enhanced_path)
         .output()
@@ -266,7 +265,7 @@ pub fn run_ddev_command_streaming(
 
     // Spawn the command in a background thread
     thread::spawn(move || {
-        let result = Command::new(&ddev_cmd)
+        let result = new_command(&ddev_cmd)
             .args(&full_args)
             .env("PATH", &enhanced_path)
             .stdout(Stdio::piped())
@@ -430,7 +429,7 @@ pub fn run_ddev_command_streaming_in_dir(
 
     // Spawn the command in a background thread
     thread::spawn(move || {
-        let result = Command::new(&ddev_cmd)
+        let result = new_command(&ddev_cmd)
             .args(&full_args)
             .current_dir(&working_dir)
             .env("PATH", &enhanced_path)
@@ -588,7 +587,7 @@ pub fn run_streaming_command(
         }
     }
 
-    let result = Command::new(cmd)
+    let result = new_command(cmd)
         .args(args)
         .current_dir(cwd)
         .env("PATH", enhanced_path)
